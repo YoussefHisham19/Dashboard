@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=Edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+<style type="text/css" media="all">
+  * {
+    margin:0;
+    padding: 0;
+}
+body{
+    font-family: serif ;
+}
+.crud{
+    width:80%;
+    margin:auto ;
+    align-items:center ;
+    justify-content:center ;
+}
+.head{
+    text-align:center ;
+   text-transform: uppercase; 
+   margin:1rem 0;
+}
+input{
+    width: 100%;
+    height:2rem ;
+    align-content:center ;
+    outline:none;
+    border: none ;
+    box-shadow:0 0 0.5rem#000000;
+    margin:0.5rem 0 ;
+    border-radius:1rem ;
+    padding: 0.5rem ;
+    transition:0.3s ;
+}
+input:focus{
+    background: #000000 ;
+    color:#FFFFFF ;
+    transform: scale(1.1 );
+}
+.price{
+     display:flex ;
+     flex-wrap:wrap ;
+     justify-content:space-between ;
+ }
+.price input{
+    width:40%;
+}
+#totale{
+    background:#000000 ;
+    color: #FFFFFF ;
+    padding:0.5rem  ;
+    border-radius:1rem ;
+    box-shadow:0 0 1rem #000000 ;
+    align-content: center ;
+    
+}
+#totale::before{
+    content: "totale:";
+}
+button{
+color:#FFFFFF ;
+    background:#985D11 ;
+    border-radius: 3rem ;
+    border: none ;
+    width:100%;
+    transition:0.3s ;
+    height:2rem ;
+    font-weight:1000 ;
+    font-size:1rem ;
+      margin:1rem ;
+}
+#submit:hover{
+    box-shadow: 0 0 1rem #985D11 ;
+   
+}
+#productImage{
+    border: none ;
+    height:5rem ;
+}
+.outputs{
+
+}
+.outputs .searchbox{
+    display: flex;
+align-items:center;
+    flex-wrap:wrap ;
+}
+#btnSearch {
+    align-items:center;
+    display: flex ;
+    flex-grow: 1;
+    /*flex-wrap :wrap ;*/
+    justify-content:space-between ;
+} 
+#btnSearch button {
+    padding: 0 2rem ;
+    text-align:center ;
+    height:5rem ;
+}
+table{
+    width:100%;
+    gap: 1rem ;
+    flex-wrap:wrap ;
+    margin:auto ;
+}
+th, td{
+    align-items:center ;
+    padding:5px ;
+    /*border: 1px solid #E3C9A6 ;*/
+    height:5rem ;
+width:100% ;
+}
+</style>
+  <title>CRUDS</title>
+  <link rel="stylesheet" href="style1.css">
+</head>
+<body>
+<div class="crud">
+  <div class="head">
+    <h2>
+Dashboard
+    </h2>
+    <p>
+product managment system
+    </p>
+  </div>
+  <div class="inputs">
+    <input type="text" id="title" placeholder="product name">
+<input type="textarea" id="description"  placeholder="description">
+    <div class="price">
+      <input type="number" id="price" placeholder="price">
+       <input type="number" id="discount" placeholder="discount">
+       <small id="totale">
+
+       </small>
+    </div>
+    <input type="file" placeholder="product image" id="productImage">
+    <input type="text" id="category" placeholder="category">
+    <button id="submit">
+create
+    </button>
+  </div>
+  <div class="outputs">
+    <div class="searchbox">
+      <input type="text" id="search" placeholder="search">
+      <div id="btnSearch">
+        <button id="searchTitle">search by title
+        </button>
+                <button id="searchCategory">search by category
+        </button>
+      </div>
+    </div>
+    
+    <table>
+<tr>
+<th>
+  product name
+</th>
+<th>
+  description
+</th>
+<th>
+  category
+</th>
+<th>
+  price
+</th>
+<th>
+  image
+</th>
+<th>
+  update
+</th>
+<th>
+  delete
+</th>
+</tr>
+<tbody>
+
+
+</tbody>
+    </table>
+  </div>
+</div>
+<script type="module">
+  // 1️⃣ استيراد مكتبات Firebase
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+  import { 
+    getFirestore, collection, addDoc, getDocs, deleteDoc, doc 
+  } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+  import { 
+    getStorage, ref, uploadBytes, getDownloadURL 
+  } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-storage.js";
+
+  // 2️⃣ إعداد Firebase
+  const firebaseConfig = {
+    apiKey: "AIzaSyAcTYGM751-0Zow13jsDropDdWtvHVvz90",
+    authDomain: "catalogue-778a1.firebaseapp.com",
+    projectId: "catalogue-778a1",
+    storageBucket: "catalogue-778a1.appspot.com",
+    messagingSenderId: "252051766873",
+    appId: "1:252051766873:web:6539b10fb9fe18481b7b48"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const storage = getStorage(app);
+
+  // 3️⃣ عناصر الصفحة
+  const title = document.getElementById("title");
+  const description = document.getElementById("description");
+  const price = document.getElementById("price");
+  const discount = document.getElementById("discount");
+  const total = document.getElementById("totale");
+  const category = document.getElementById("category");
+  const productImage = document.getElementById("productImage");
+  const submitBtn = document.getElementById("submit");
+  const tableBody = document.querySelector("tbody");
+
+  // 4️⃣ حساب السعر الكلي
+  function updateTotal() {
+    if (price.value !== "") {
+      const result = +price.value - +discount.value;
+      total.innerHTML = result >= 0 ? result : 0;
+      total.style.background = result >= 0 ? "green" : "red";
+    }
+  }
+  price.onkeyup = updateTotal;
+  discount.onkeyup = updateTotal;
+
+  // 5️⃣ دالة رفع الصورة
+  async function uploadImage(file) {
+    const storageRef = ref(storage, `products/${file.name}`);
+    await uploadBytes(storageRef, file);
+    const url = await getDownloadURL(storageRef);
+    return url;
+  }
+
+  // 6️⃣ إنشاء منتج جديد
+  async function addProduct() {
+    const file = productImage.files[0];
+    if (!file) {
+      alert("من فضلك اختر صورة للمنتج");
+      return;
+    }
+
+    const imageUrl = await uploadImage(file);
+
+    const newProduct = {
+      title: title.value,
+      description: description.value,
+      price: price.value,
+      discount: discount.value,
+      total: total.innerHTML,
+      category: category.value,
+      imageUrl: imageUrl,
+      createdAt: new Date().toISOString()
+    };
+
+    await addDoc(collection(db, "products"), newProduct);
+    alert("✅ تم إضافة المنتج بنجاح!");
+    clearInputs();
+    loadProducts();
+  }
+
+  // 7️⃣ تحميل المنتجات من Firestore
+  async function loadProducts() {
+    tableBody.innerHTML = "";
+    const querySnapshot = await getDocs(collection(db, "products"));
+    querySnapshot.forEach((docItem) => {
+      const data = docItem.data();
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${data.title}</td>
+        <td>${data.description}</td>
+        <td>${data.category}</td>
+        <td>${data.total}</td>
+        <td><img src="${data.imageUrl}" width="60"></td>
+        <td><button onclick="deleteProduct('${docItem.id}')">حذف</button></td>
+      `;
+      tableBody.appendChild(tr);
+    });
+  }
+
+  // 8️⃣ حذف المنتج
+  window.deleteProduct = async function (id) {
+    await deleteDoc(doc(db, "products", id));
+    alert("🗑️ تم حذف المنتج");
+    loadProducts();
+  };
+
+  // 9️⃣ تنظيف الحقول بعد الإضافة
+  function clearInputs() {
+    title.value = "";
+    description.value = "";
+    price.value = "";
+    discount.value = "";
+    total.innerHTML = "";
+    category.value = "";
+    productImage.value = "";
+  }
+
+  // 10️⃣ ربط الزر بالدالة
+  submitBtn.addEventListener("click", addProduct);
+
+  // 11️⃣ تحميل المنتجات عند فتح الصفحة
+  window.onload = loadProducts;
+</script>
+</body>
+</html>
