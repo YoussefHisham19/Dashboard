@@ -310,4 +310,161 @@ create
   window.onload = loadProducts;
 </script>
 </body>
+</html>    
+    <table>
+<tr>
+<th>
+  product name
+</th>
+<th>
+  description
+</th>
+<th>
+  category
+</th>
+<th>
+  price
+</th>
+<th>
+  image
+</th>
+<th>
+  update
+</th>
+<th>
+  delete
+</th>
+</tr>
+<tbody>
+
+
+</tbody>
+    </table>
+  </div>
+</div>
+<script type="module">
+  // 1️⃣ استيراد مكتبات Firebase
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+  import { 
+    getFirestore, collection, addDoc, getDocs, deleteDoc, doc 
+  } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+  import { 
+    getStorage, ref, uploadBytes, getDownloadURL 
+  } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-storage.js";
+
+  // 2️⃣ إعداد Firebase
+  const firebaseConfig = {
+    apiKey: "AIzaSyAcTYGM751-0Zow13jsDropDdWtvHVvz90",
+    authDomain: "catalogue-778a1.firebaseapp.com",
+    projectId: "catalogue-778a1",
+    storageBucket: "catalogue-778a1.appspot.com",
+    messagingSenderId: "252051766873",
+    appId: "1:252051766873:web:6539b10fb9fe18481b7b48"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const storage = getStorage(app);
+
+  // 3️⃣ عناصر الصفحة
+  const title = document.getElementById("title");
+  const description = document.getElementById("description");
+  const price = document.getElementById("price");
+  const discount = document.getElementById("discount");
+  const total = document.getElementById("totale");
+  const category = document.getElementById("category");
+  const productImage = document.getElementById("productImage");
+  const submitBtn = document.getElementById("submit");
+  const tableBody = document.querySelector("tbody");
+
+  // 4️⃣ حساب السعر الكلي
+  function updateTotal() {
+    if (price.value !== "") {
+      const result = +price.value - +discount.value;
+      total.innerHTML = result >= 0 ? result : 0;
+      total.style.background = result >= 0 ? "green" : "red";
+    }
+  }
+  price.onkeyup = updateTotal;
+  discount.onkeyup = updateTotal;
+
+  // 5️⃣ دالة رفع الصورة
+  async function uploadImage(file) {
+    const storageRef = ref(storage, `products/${file.name}`);
+    await uploadBytes(storageRef, file);
+    const url = await getDownloadURL(storageRef);
+    return url;
+  }
+
+  // 6️⃣ إنشاء منتج جديد
+  async function addProduct() {
+    const file = productImage.files[0];
+    if (!file) {
+      alert("من فضلك اختر صورة للمنتج");
+      return;
+    }
+
+    const imageUrl = await uploadImage(file);
+
+    const newProduct = {
+      title: title.value,
+      description: description.value,
+      price: price.value,
+      discount: discount.value,
+      total: total.innerHTML,
+      category: category.value,
+      imageUrl: imageUrl,
+      createdAt: new Date().toISOString()
+    };
+
+    await addDoc(collection(db, "products"), newProduct);
+    alert("✅ تم إضافة المنتج بنجاح!");
+    clearInputs();
+    loadProducts();
+  }
+
+  // 7️⃣ تحميل المنتجات من Firestore
+  async function loadProducts() {
+    tableBody.innerHTML = "";
+    const querySnapshot = await getDocs(collection(db, "products"));
+    querySnapshot.forEach((docItem) => {
+      const data = docItem.data();
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${data.title}</td>
+        <td>${data.description}</td>
+        <td>${data.category}</td>
+        <td>${data.total}</td>
+        <td><img src="${data.imageUrl}" width="60"></td>
+        <td><button onclick="deleteProduct('${docItem.id}')">حذف</button></td>
+      `;
+      tableBody.appendChild(tr);
+    });
+  }
+
+  // 8️⃣ حذف المنتج
+  window.deleteProduct = async function (id) {
+    await deleteDoc(doc(db, "products", id));
+    alert("🗑️ تم حذف المنتج");
+    loadProducts();
+  };
+
+  // 9️⃣ تنظيف الحقول بعد الإضافة
+  function clearInputs() {
+    title.value = "";
+    description.value = "";
+    price.value = "";
+    discount.value = "";
+    total.innerHTML = "";
+    category.value = "";
+    productImage.value = "";
+  }
+
+  // 10️⃣ ربط الزر بالدالة
+  submitBtn.addEventListener("click", addProduct);
+
+  // 11️⃣ تحميل المنتجات عند فتح الصفحة
+  window.onload = loadProducts;
+</script>
+</body>
 </html>
